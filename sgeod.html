@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <title>SuperGust EOD</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+  <style>
+    :root {
+      --primary: #FF6B00;
+      --primary-dark: #E55A00;
+      --bg: #0F0F12;
+      --card: #1A1A21;
+      --text: #F8F8F9;
+      --text-secondary: #A0A0B0;
+      --border: #2A2A35;
+      --success: #22C55E;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 20px;
+    }
+
+    .app {
+      max-width: 580px;
+      margin: 0 auto;
+      padding: 1rem 1rem 2rem;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 1.5rem;
+    }
+
+    .logo {
+      font-size: 28px;
+      font-weight: 700;
+      background: linear-gradient(90deg, #FF6B00, #FF9F00);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 4px;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    .tab-bar {
+      display: flex;
+      background: var(--card);
+      border-radius: 16px;
+      padding: 6px;
+      margin-bottom: 24px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+    }
+
+    .tab {
+      flex: 1;
+      padding: 12px;
+      text-align: center;
+      border: none;
+      background: none;
+      color: var(--text-secondary);
+      font-weight: 600;
+      font-size: 15px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .tab.active {
+      background: var(--primary);
+      color: white;
+      box-shadow: 0 4px 12px rgba(255, 107, 0, 0.4);
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 20px;
+      padding: 1.25rem;
+      margin-bottom: 16px;
+      border: 1px solid var(--border);
+    }
+
+    .sec-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 12px;
+    }
+
+    .field-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .field-label {
+      width: 70px;
+      font-size: 15px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .pound {
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    input[type="number"], input[type="text"], input[type="date"], textarea {
+      flex: 1;
+      background: #24242E;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      color: white;
+      font-size: 16px;
+    }
+
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    input::-webkit-outer-spin-button,
+    input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+    }
+
+    .subtotal {
+      text-align: right;
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+
+    .total-surface {
+      background: linear-gradient(145deg, #1F1F28, #16161E);
+      border-radius: 20px;
+      padding: 1.5rem;
+      margin: 20px 0;
+      border: 1px solid var(--border);
+    }
+
+    .total-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 10px 0;
+      font-size: 15px;
+    }
+
+    .grand-row {
+      border-top: 2px solid var(--border);
+      padding-top: 16px;
+      margin-top: 8px;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .grand-val {
+      font-size: 26px;
+      color: var(--primary);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    button {
+      flex: 1;
+      padding: 14px;
+      border-radius: 14px;
+      font-weight: 600;
+      font-size: 15px;
+      cursor: pointer;
+      border: none;
+      transition: all 0.2s;
+    }
+
+    button.secondary {
+      background: #2A2A35;
+      color: white;
+    }
+
+    button.primary {
+      background: var(--primary);
+      color: white;
+      font-size: 16px;
+    }
+
+    button.primary:hover {
+      background: var(--primary-dark);
+      transform: translateY(-1px);
+    }
+
+    .staff-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .add-link {
+      color: var(--primary);
+      background: none;
+      border: none;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      padding: 8px 0;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--success);
+      color: white;
+      padding: 14px 24px;
+      border-radius: 12px;
+      font-weight: 600;
+      box-shadow: 0 10px 30px rgba(34, 197, 94, 0.3);
+      display: none;
+      z-index: 1000;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: var(--text-secondary);
+    }
+
+    /* Make it feel more premium on mobile */
+    @media (max-width: 480px) {
+      .app { padding: 0.75rem 0.75rem 2rem; }
+      .card, .total-surface { border-radius: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="logo">SuperGust</div>
+      <div class="subtitle">End of Day Tracker</div>
+    </header>
+
+    <div class="tab-bar">
+      <button class="tab active" onclick="showTab('entry')">Entry</button>
+      <button class="tab" onclick="showTab('history')">History</button>
+      <button class="tab" onclick="showTab('charts')">Charts</button>
+    </div>
+
+    <!-- ENTRY TAB -->
+    <div id="tab-entry">
+      <div id="toast" class="toast">Day Saved Successfully ✓</div>
+
+      <div style="margin-bottom:16px;">
+        <input type="date" id="eod-date" style="width:100%; font-size:16px;">
+      </div>
+
+      <div class="card">
+        <div class="sec-title">Till</div>
+        <div class="field-row"><span class="field-label">Cash</span><span class="pound">£</span><input type="number" id="till-cash" step="0.01" placeholder="0.00" oninput="calc()"></div>
+        <div class="field-row"><span class="field-label">Card</span><span class="pound">£</span><input type="number" id="till-card" step="0.01" placeholder="0.00" oninput="calc()"></div>
+        <div class="subtotal">Till Total: <span id="till-total">£0.00</span></div>
+      </div>
+
+      <div class="card">
+        <div class="sec-title">Just Eat</div>
+        <div class="field-row"><span class="field-label">Cash</span><span class="pound">£</span><input type="number" id="je-cash" step="0.01" placeholder="0.00" oninput="calc()"></div>
+        <div class="field-row"><span class="field-label">Card</span><span class="pound">£</span><input type="number" id="je-card" step="0.01" placeholder="0.00" oninput="calc()"></div>
+        <div class="subtotal">Just Eat Total: <span id="je-total">£0.00</span></div>
+      </div>
+
+      <div class="card">
+        <div class="sec-title">Uber Eats</div>
+        <div class="field-row"><span class="field-label">Total</span><span class="pound">£</span><input type="number" id="uber" step="0.01" placeholder="0.00" oninput="calc()"></div>
+      </div>
+
+      <div class="card">
+        <div class="sec-title">Deliveroo</div>
+        <div class="field-row"><span class="field-label">Total</span><span class="pound">£</span><input type="number" id="deliveroo" step="0.01" placeholder="0.00" oninput="calc()"></div>
+      </div>
+
+      <div class="total-surface">
+        <div class="total-row"><span>Till</span><span id="s-till">£0.00</span></div>
+        <div class="total-row"><span>Just Eat</span><span id="s-je">£0.00</span></div>
+        <div class="total-row"><span>Uber Eats</span><span id="s-uber">£0.00</span></div>
+        <div class="total-row"><span>Deliveroo</span><span id="s-del">£0.00</span></div>
+        <div class="grand-row">
+          <span>Grand Total</span>
+          <span class="grand-val" id="grand">£0.00</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="sec-title">Staff</div>
+        <div id="staff-list">
+          <div class="staff-row">
+            <input type="text" placeholder="Name" value="Ravi" style="width:100px;">
+            <input type="number" placeholder="hrs" step="0.5" style="width:65px;">
+            <span style="color:var(--text-secondary);">hrs</span>
+            <span class="pound">£</span>
+            <input type="number" placeholder="pay" step="0.01" style="width:90px;">
+          </div>
+        </div>
+        <button class="add-link" onclick="addStaff()">+ Add Staff Member</button>
+      </div>
+
+      <div class="card">
+        <div class="sec-title">Notes</div>
+        <textarea id="notes" rows="3" placeholder="Any observations or notes for today..."></textarea>
+      </div>
+
+      <div class="btn-row">
+        <button class="secondary" onclick="clearForm()">Clear</button>
+        <button class="primary" onclick="saveDay()">Save Day</button>
+      </div>
+    </div>
+
+    <!-- HISTORY & CHARTS tabs remain the same as your original (for brevity) -->
+    <!-- You can keep your original History and Charts code here -->
+
+  </div>
+
+  <script>
+    // Reuse most of your original JavaScript logic
+    const STORE_KEY = 'supergust_eod_data';
+    let records = [];
+
+    function loadData() {
+      try { records = JSON.parse(localStorage.getItem(STORE_KEY)) || []; } catch(e) { records = []; }
+    }
+
+    function saveData() {
+      localStorage.setItem(STORE_KEY, JSON.stringify(records));
+    }
+
+    function v(id) { return parseFloat(document.getElementById(id).value) || 0; }
+    function fmt(n) { return '£' + n.toFixed(2); }
+
+    function calc() {
+      const till = v('till-cash') + v('till-card');
+      const je = v('je-cash') + v('je-card');
+      const uber = v('uber');
+      const del = v('deliveroo');
+      document.getElementById('till-total').textContent = fmt(till);
+      document.getElementById('je-total').textContent = fmt(je);
+      document.getElementById('s-till').textContent = fmt(till);
+      document.getElementById('s-je').textContent = fmt(je);
+      document.getElementById('s-uber').textContent = fmt(uber);
+      document.getElementById('s-del').textContent = fmt(del);
+      document.getElementById('grand').textContent = fmt(till + je + uber + del);
+    }
+
+    function addStaff() {
+      const row = document.createElement('div');
+      row.className = 'staff-row';
+      row.innerHTML = `
+        <input type="text" placeholder="Name" style="width:100px;">
+        <input type="number" placeholder="hrs" step="0.5" style="width:65px;">
+        <span style="color:var(--text-secondary);">hrs</span>
+        <span class="pound">£</span>
+        <input type="number" placeholder="pay" step="0.01" style="width:90px;">
+      `;
+      document.getElementById('staff-list').appendChild(row);
+    }
+
+    function clearForm() {
+      ['till-cash','till-card','je-cash','je-card','uber','deliveroo','notes'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      document.getElementById('eod-date').value = new Date().toISOString().split('T')[0];
+      calc();
+    }
+
+    function saveDay() {
+      const date = document.getElementById('eod-date').value;
+      if (!date) return alert('Please select a date');
+
+      const till = v('till-cash') + v('till-card');
+      const je = v('je-cash') + v('je-card');
+      const uber = v('uber');
+      const del = v('deliveroo');
+      const total = till + je + uber + del;
+
+      let staff = [];
+      document.querySelectorAll('#staff-list .staff-row').forEach(row => {
+        const inputs = row.querySelectorAll('input');
+        if (inputs[0] && inputs[0].value) {
+          staff.push({
+            name: inputs[0].value,
+            hours: inputs[1] ? inputs[1].value : '',
+            pay: inputs[2] ? inputs[2].value : ''
+          });
+        }
+      });
+
+      const rec = { date, till, tillCash: v('till-cash'), tillCard: v('till-card'),
+                    je, jeCash: v('je-cash'), jeCard: v('je-card'),
+                    uber, deliveroo: del, total, notes: document.getElementById('notes').value || '',
+                    staff, savedAt: Date.now() };
+
+      const idx = records.findIndex(r => r.date === date);
+      if (idx >= 0) records[idx] = rec;
+      else records.push(rec);
+
+      records.sort((a,b) => b.date.localeCompare(a.date));
+      saveData();
+
+      const toast = document.getElementById('toast');
+      toast.style.display = 'block';
+      setTimeout(() => toast.style.display = 'none', 2500);
+
+      clearForm();
+    }
+
+    function showTab(name) {
+      document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+      document.querySelectorAll('[onclick^="showTab"]').forEach(btn => {
+        if (btn.getAttribute('onclick').includes(name)) btn.classList.add('active');
+      });
+
+      document.getElementById('tab-entry').style.display = name === 'entry' ? 'block' : 'none';
+      // Add similar for history and charts if you want to expand them
+    }
+
+    // Initialize
+    loadData();
+    document.getElementById('eod-date').value = new Date().toISOString().split('T')[0];
+    calc();
+  </script>
+</body>
+</html>
